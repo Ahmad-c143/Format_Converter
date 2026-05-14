@@ -1,108 +1,113 @@
 import React, { useState } from "react";
-import * as pdfjsLib from "pdfjs-dist";
 
-// safer worker (CDN)
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.js";
-
-function PdfToJpg() {
+function ImageToWebpConverter() {
   const [images, setImages] = useState([]);
-  const [loading, setLoading] = useState(false);
 
-  const convertPdfToJpg = async (file) => {
-    console.log("📄 File selected:", file);
-
-    setLoading(true);
-    setImages([]);
-
-    try {
+  // Convert image to WebP
+  const convertToWebp = (file) => {
+    return new Promise((resolve) => {
       const reader = new FileReader();
 
-      reader.onload = async () => {
-        console.log("📥 FileReader loaded");
+      reader.onload = (e) => {
+        const img = new Image();
+        img.src = e.target.result;
 
-        const typedArray = new Uint8Array(reader.result);
-
-        console.log("⚙️ Loading PDF...");
-
-        const pdf = await pdfjsLib.getDocument({ data: typedArray }).promise;
-
-        console.log("📑 Pages:", pdf.numPages);
-
-        const pages = [];
-
-        for (let i = 1; i <= pdf.numPages; i++) {
-          console.log(`🖼️ Rendering page ${i}`);
-
-          const page = await pdf.getPage(i);
-          const viewport = page.getViewport({ scale: 2 });
-
+        img.onload = () => {
           const canvas = document.createElement("canvas");
           const ctx = canvas.getContext("2d");
 
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
+          canvas.width = img.width;
+          canvas.height = img.height;
 
-          await page.render({
-            canvasContext: ctx,
-            viewport,
-          }).promise;
+          ctx.drawImage(img, 0, 0);
 
-          const url = canvas.toDataURL("image/jpeg", 0.9);
+          canvas.toBlob(
+            (blob) => {
+              const url = URL.createObjectURL(blob);
 
-          pages.push({
-            name: `${file.name}-page-${i}.jpg`,
-            url,
-          });
-        }
-
-        console.log("✅ Conversion done");
-
-        setImages(pages);
-        setLoading(false);
+              resolve({
+                name: file.name.replace(/\.[^/.]+$/, "") + ".webp",
+                url,
+              });
+            },
+            "image/webp",
+            0.9 // Quality (0-1)
+          );
+        };
       };
 
-      reader.onerror = (err) => {
-        console.error("❌ FileReader error:", err);
-        setLoading(false);
-      };
-
-      reader.readAsArrayBuffer(file);
-    } catch (err) {
-      console.error("❌ PDF error:", err);
-      setLoading(false);
-    }
+      reader.readAsDataURL(file);
+    });
   };
 
-  const handleChange = (e) => {
-    const file = e.target.files[0];
+  // Handle multiple files
+  const handleChange = async (e) => {
+    const files = Array.from(e.target.files);
 
-    if (!file) {
-      console.log("❌ No file selected");
-      return;
+    const converted = await Promise.all(
+      files.map((file) => convertToWebp(file))
+    );
+
+    setImages(converted);
+  };
+
+  // Single download
+  const downloadFile = (img) => {
+    const a = document.createElement("a");
+    a.href = img.url;
+    a.download = img.name;
+    a.click();
+  };
+
+  // Download all (one-by-one)
+  const downloadAll = async () => {
+    for (let i = 0; i < images.length; i++) {
+      const a = document.createElement("a");
+      a.href = images[i].url;
+      a.download = images[i].name;
+      a.click();
+
+      // small delay to avoid browser blocking
+      await new Promise((res) => setTimeout(res, 500));
     }
-
-    if (file.type !== "application/pdf") {
-      alert("Only PDF allowed!");
-      return;
-    }
-
-    convertPdfToJpg(file);
   };
 
   return (
-    <div style={{ padding: 20 }}>
-      <h2>PDF → JPG Converter</h2>
+    <div style={{ padding: "20px" }}>
+      <h2>Image to WebP Converter</h2>
 
-      <input type="file" accept="application/pdf" onChange={handleChange} />
+      <input type="file" accept="image/*" multiple onChange={handleChange} />
 
-      {loading && <p>⏳ Converting PDF...</p>}
+      {images.length > 0 && (
+        <button onClick={downloadAll} style={{ marginTop: "10px" }}>
+          Download All
+        </button>
+      )}
 
-      <div style={{ marginTop: 20 }}>
-        {images.map((img, i) => (
-          <div key={i}>
-            <img src={img.url} width={150} />
-            <p>{img.name}</p>
+      <div style={{ marginTop: "20px" }}>
+        {images.map((img, index) => (
+          <div
+            key={index}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              marginBottom: "10px",
+            }}
+          >
+            <img
+              src={img.url}
+              alt="converted"
+              width={80}
+              height={80}
+              style={{ objectFit: "cover" }}
+            />
+
+            <span>{img.name}</span>
+
+            <button onClick={() => downloadFile(img)}>
+              Download
+            </button>
           </div>
         ))}
       </div>
@@ -110,4 +115,4 @@ function PdfToJpg() {
   );
 }
 
-export default PdfToJpg;
+export default ImageToWebpConverter;
