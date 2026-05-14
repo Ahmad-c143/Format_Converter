@@ -2,9 +2,13 @@ import React, { useState } from "react";
 
 export default function ImageToPNGConverter() {
   const [convertedImages, setConvertedImages] = useState([]);
+  const [isConverting, setIsConverting] = useState(false);
 
   const handleFiles = async (e) => {
     const files = Array.from(e.target.files);
+    if (files.length === 0) return;
+
+    setIsConverting(true);
 
     const results = await Promise.all(
       files.map(async (file) => {
@@ -45,9 +49,9 @@ export default function ImageToPNGConverter() {
     );
 
     setConvertedImages(results);
+    setIsConverting(false);
   };
 
-  // Download single image
   const downloadImage = (img) => {
     const a = document.createElement("a");
     a.href = img.url;
@@ -55,7 +59,6 @@ export default function ImageToPNGConverter() {
     a.click();
   };
 
-  // Download all images
   const downloadAll = () => {
     convertedImages.forEach((img, index) => {
       setTimeout(() => {
@@ -64,109 +67,341 @@ export default function ImageToPNGConverter() {
     });
   };
 
+  const clearAll = () => {
+    convertedImages.forEach((img) => URL.revokeObjectURL(img.url));
+    setConvertedImages([]);
+  };
+
   return (
     <div
       style={{
         minHeight: "100vh",
-        background: "#111827",
-        color: "white",
-        padding: "30px",
-        fontFamily: "Arial",
+        background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)",
+        padding: "40px 24px",
+        fontFamily: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
       }}
     >
-      <h1 style={{ textAlign: "center", marginBottom: "20px" }}>
-        Image to PNG Converter
-      </h1>
-
-      <div style={{ textAlign: "center", marginBottom: "20px" }}>
-        <input
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={handleFiles}
-          style={{
-            padding: "10px",
-            background: "#1f2937",
-            borderRadius: "8px",
-            color: "white",
-          }}
-        />
-      </div>
-
-      {convertedImages.length > 0 && (
-        <div style={{ textAlign: "center", marginBottom: "30px" }}>
-          <button
-            onClick={downloadAll}
+      <div style={{ maxWidth: "1280px", margin: "0 auto" }}>
+        {/* Header */}
+        <div style={{ textAlign: "center", marginBottom: "40px" }}>
+          <h1
             style={{
-              background: "#16a34a",
-              color: "white",
-              border: "none",
-              padding: "12px 20px",
-              borderRadius: "10px",
-              cursor: "pointer",
-              fontSize: "16px",
+              fontSize: "clamp(28px, 5vw, 42px)",
+              fontWeight: "800",
+              background: "linear-gradient(135deg, #c084fc, #60a5fa, #34d399)",
+              WebkitBackgroundClip: "text",
+              backgroundClip: "text",
+              color: "transparent",
+              marginBottom: "12px",
+              letterSpacing: "-0.02em",
             }}
           >
-            Download All
-          </button>
+            Image to PNG Converter
+          </h1>
+          <p
+            style={{
+              color: "#94a3b8",
+              fontSize: "15px",
+              maxWidth: "480px",
+              margin: "0 auto",
+            }}
+          >
+            Convert any image to high-quality PNG • Supports batch conversion
+          </p>
         </div>
-      )}
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: "20px",
-        }}
-      >
-        {convertedImages.map((img, index) => (
-          <div
-            key={index}
+        {/* Upload Area */}
+        <div style={{ textAlign: "center", marginBottom: "32px" }}>
+          <label
+            htmlFor="image-upload"
             style={{
-              background: "#1f2937",
-              padding: "15px",
-              borderRadius: "15px",
-              textAlign: "center",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "10px",
+              background: "linear-gradient(105deg, #1e293b, #0f172a)",
+              border: "1px solid #334155",
+              borderRadius: "60px",
+              padding: "12px 32px",
+              fontSize: "15px",
+              fontWeight: "500",
+              color: "#e2e8f0",
+              cursor: "pointer",
+              transition: "all 0.2s ease",
+              backdropFilter: "blur(8px)",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "linear-gradient(105deg, #334155, #1e293b)";
+              e.currentTarget.style.borderColor = "#64748b";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "linear-gradient(105deg, #1e293b, #0f172a)";
+              e.currentTarget.style.borderColor = "#334155";
             }}
           >
-            <img
-              src={img.url}
-              alt=""
-              style={{
-                width: "100%",
-                height: "200px",
-                objectFit: "contain",
-                marginBottom: "10px",
-                borderRadius: "10px",
-                background: "#000",
-              }}
-            />
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            Choose Images
+          </label>
+          <input
+            id="image-upload"
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handleFiles}
+            style={{ display: "none" }}
+          />
+          <p style={{ fontSize: "12px", color: "#64748b", marginTop: "12px" }}>
+            JPG, PNG, WebP, BMP, GIF • Multiple files allowed
+          </p>
+        </div>
 
-            <p
+        {/* Converting State */}
+        {isConverting && (
+          <div style={{ textAlign: "center", marginBottom: "32px" }}>
+            <div
               style={{
-                wordBreak: "break-word",
-                fontSize: "14px",
-                marginBottom: "10px",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "12px",
+                background: "#1e293b",
+                padding: "10px 24px",
+                borderRadius: "60px",
+                border: "1px solid #334155",
               }}
             >
-              {img.name}
-            </p>
+              <div
+                style={{
+                  width: "18px",
+                  height: "18px",
+                  border: "2px solid #60a5fa",
+                  borderTopColor: "transparent",
+                  borderRadius: "50%",
+                  animation: "spin 0.8s linear infinite",
+                }}
+              />
+              <span style={{ fontSize: "14px", color: "#cbd5e1" }}>Converting to PNG...</span>
+              <style>{`
+                @keyframes spin {
+                  to { transform: rotate(360deg); }
+                }
+              `}</style>
+            </div>
+          </div>
+        )}
 
+        {/* Action Buttons */}
+        {convertedImages.length > 0 && !isConverting && (
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              gap: "16px",
+              marginBottom: "40px",
+              flexWrap: "wrap",
+            }}
+          >
             <button
-              onClick={() => downloadImage(img)}
+              onClick={downloadAll}
               style={{
-                background: "#2563eb",
-                color: "white",
+                background: "linear-gradient(105deg, #059669, #10b981)",
                 border: "none",
-                padding: "10px 15px",
-                borderRadius: "8px",
+                padding: "10px 28px",
+                borderRadius: "40px",
+                fontSize: "14px",
+                fontWeight: "600",
+                color: "white",
                 cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                transition: "transform 0.1s ease",
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.02)")}
+              onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Download All ({convertedImages.length})
+            </button>
+            <button
+              onClick={clearAll}
+              style={{
+                background: "rgba(51, 65, 85, 0.7)",
+                backdropFilter: "blur(8px)",
+                border: "1px solid #475569",
+                padding: "10px 28px",
+                borderRadius: "40px",
+                fontSize: "14px",
+                fontWeight: "500",
+                color: "#e2e8f0",
+                cursor: "pointer",
+                transition: "all 0.2s",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = "rgba(71, 85, 105, 0.9)";
+                e.currentTarget.style.borderColor = "#64748b";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = "rgba(51, 65, 85, 0.7)";
+                e.currentTarget.style.borderColor = "#475569";
               }}
             >
-              Download PNG
+              Clear All
             </button>
           </div>
-        ))}
+        )}
+
+        {/* Empty State */}
+        {convertedImages.length === 0 && !isConverting && (
+          <div
+            style={{
+              textAlign: "center",
+              padding: "60px 20px",
+              background: "rgba(30, 41, 59, 0.4)",
+              borderRadius: "32px",
+              border: "1px dashed #334155",
+            }}
+          >
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="1.2">
+              <rect x="2" y="4" width="20" height="16" rx="2" ry="2" />
+              <circle cx="8.5" cy="10.5" r="2.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <p style={{ color: "#94a3b8", marginTop: "16px", fontSize: "15px" }}>
+              No images converted yet
+            </p>
+            <p style={{ color: "#64748b", fontSize: "13px", marginTop: "6px" }}>
+              Select images above to convert them to PNG format
+            </p>
+          </div>
+        )}
+
+        {/* Image Grid */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+            gap: "24px",
+          }}
+        >
+          {convertedImages.map((img, index) => (
+            <div
+              key={index}
+              style={{
+                background: "linear-gradient(145deg, #1e293b, #0f172a)",
+                borderRadius: "24px",
+                padding: "16px",
+                border: "1px solid #334155",
+                transition: "all 0.25s ease",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = "translateY(-4px)";
+                e.currentTarget.style.borderColor = "#3b82f6";
+                e.currentTarget.style.boxShadow = "0 20px 25px -12px rgba(0,0,0,0.4)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.borderColor = "#334155";
+                e.currentTarget.style.boxShadow = "none";
+              }}
+            >
+              {/* Image Preview */}
+              <div
+                style={{
+                  background: "#0a0f1a",
+                  borderRadius: "16px",
+                  padding: "8px",
+                  marginBottom: "14px",
+                  border: "1px solid #1e293b",
+                }}
+              >
+                <img
+                  src={img.url}
+                  alt=""
+                  style={{
+                    width: "100%",
+                    height: "180px",
+                    objectFit: "contain",
+                    borderRadius: "12px",
+                  }}
+                />
+              </div>
+
+              {/* File Name */}
+              <p
+                style={{
+                  fontSize: "13px",
+                  fontWeight: "500",
+                  color: "#cbd5e1",
+                  textAlign: "center",
+                  marginBottom: "14px",
+                  wordBreak: "break-word",
+                  background: "rgba(0,0,0,0.3)",
+                  padding: "6px 10px",
+                  borderRadius: "30px",
+                }}
+              >
+                {img.name}
+              </p>
+
+              {/* Download Button */}
+              <button
+                onClick={() => downloadImage(img)}
+                style={{
+                  width: "100%",
+                  background: "linear-gradient(105deg, #2563eb, #1d4ed8)",
+                  border: "none",
+                  padding: "10px",
+                  borderRadius: "40px",
+                  fontSize: "13px",
+                  fontWeight: "600",
+                  color: "white",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "8px",
+                  transition: "all 0.2s",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = "linear-gradient(105deg, #3b82f6, #2563eb)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = "linear-gradient(105deg, #2563eb, #1d4ed8)";
+                }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Download PNG
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {/* Footer */}
+        {convertedImages.length > 0 && (
+          <div
+            style={{
+              textAlign: "center",
+              marginTop: "40px",
+              paddingTop: "20px",
+              borderTop: "1px solid #1e293b",
+              fontSize: "12px",
+              color: "#64748b",
+            }}
+          >
+            Lossless PNG conversion • Preserves transparency
+          </div>
+        )}
       </div>
     </div>
   );
